@@ -19,6 +19,12 @@ Placing a new skill:
 - If it encodes a judgment a reviewer makes, it is `review`, even when the subject is Ansible.
 - A skill that belongs to two families is two skills, or one skill with the other half in its
   `references/`.
+- A skill brought in from another repo is **moved, not copied**: a PR in the source repo deletes
+  the old copy and merges right after the one that adds it here, and no stub is left behind. Skill
+  registries key on the name, so a leftover copy collides with the real one (a 22-line
+  `stumpcloud-deploy` stub did exactly that on every LiteLLM Skill Hub sync,
+  stumpcloud/ansible#1244). `pr-review` arrived from the private personal plugin this way on
+  2026-12-18.
 
 The authoring contract (caps, harness-agnosticism, verification, scripts) is in the repo-root
 `CONTRIBUTING.md`; the model behind it is the `agent-skill-authoring` skill.
