@@ -1,7 +1,8 @@
 # Gitea Issues
 
-Labels, milestones, epics, and projects on `gitea.stump.rocks`. Every command runs on the operator
-Mac and authenticates from the `tea` config file. `GITEA_TOKEN` is absent from the environment.
+Labels, milestones (which are the epics), dependencies, and projects on `gitea.stump.rocks`. Every
+command runs on the operator Mac and authenticates from the `tea` config file. `GITEA_TOKEN` is
+absent from the environment.
 
 ## The CLI and its edges
 
@@ -44,7 +45,7 @@ is the only way to guarantee one name across repos.
         -d '{"name":"provider/zai","color":"499f68","description":"Authored by a Z.ai (GLM) model"}'
 
 [mac] tea issues edit <index> --login gitea.stump.rocks --repo <owner/repo> \
-        --add-labels epic,size/M --remove-labels size/S
+        --add-labels feature,size/M --remove-labels size/S
 ```
 
 - `--add-labels` takes precedence over `--remove-labels`. Never pass the same name to both.
@@ -64,40 +65,49 @@ is the only way to guarantee one name across repos.
 
 ## Milestones
 
+**An epic is a milestone.** It has no ticket. The milestone title is the epic name and the
+milestone description is the epic brief, so the description carries the outcome, the child list,
+and the definition of done.
+
 Milestones are per repo. `tea milestones` addresses a milestone by **title**, and the API by
-numeric id. One milestone per epic, titled exactly as the epic issue.
+numeric id. One open milestone per epic.
 
 ```
 [mac] tea milestones list   --login gitea.stump.rocks --repo <owner/repo> --state all \
         --fields title,state,items_open,items_closed,duedate
 [mac] tea milestones create --login gitea.stump.rocks --repo <owner/repo> \
-        --title 'Epic title' --description 'Epic #12: https://gitea.stump.rocks/<owner>/<repo>/issues/12' \
-        --deadline 2027-01-31
-[mac] tea milestones issues 'Epic title' --login gitea.stump.rocks --repo <owner/repo> --state all
-[mac] tea milestones issues add 'Epic title' 14 --login gitea.stump.rocks --repo <owner/repo>
-[mac] tea milestones close 'Epic title' --login gitea.stump.rocks --repo <owner/repo>
+        --title 'Epic A' --description "$(cat epic.md)" --deadline 2027-01-31
+[mac] tea milestones issues 'Epic A' --login gitea.stump.rocks --repo <owner/repo> --state all
+[mac] tea milestones issues add 'Epic A' 14 --login gitea.stump.rocks --repo <owner/repo>
+[mac] tea milestones close 'Epic A' --login gitea.stump.rocks --repo <owner/repo>
 
-[mac] tea issues edit 14 --login gitea.stump.rocks --repo <owner/repo> --milestone 'Epic title'
-[mac] tea issues list --login gitea.stump.rocks --repo <owner/repo> -m 'Epic title' --state open
+[mac] tea issues edit 14 --login gitea.stump.rocks --repo <owner/repo> --milestone 'Epic A'
+[mac] tea issues create --login gitea.stump.rocks --repo <owner/repo> --milestone 'Epic A' \
+        --title 'Story: ...' --description-file story.md --labels feature,size/M,provider/zai
+[mac] tea issues list --login gitea.stump.rocks --repo <owner/repo> -m 'Epic A' --state open
 
 # edit an existing milestone: no tea command, so the API
 [mac] tea api --login gitea.stump.rocks 'repos/<owner>/<repo>/milestones?state=all'   # find the id
 [mac] tea api --login gitea.stump.rocks -X PATCH 'repos/<owner>/<repo>/milestones/<id>' \
-        -d '{"description":"Epic #12","due_on":"2027-01-31T08:00:00Z"}'
+        -d @milestone.json            # {"description":"...","due_on":"2027-01-31T08:00:00Z"}
 ```
 
 Routes: list, create, get, edit, and delete live under `repos/{owner}/{repo}/milestones[/{id}]`
 (upstream `routers/api/v1/api.go:1738-1743`).
 
-- `tea issues create` takes `--milestone` by title as well.
+- The milestone description is Markdown. Put the child list there as a task list so it renders
+  with checkboxes that track the issues, and put the same list nowhere else.
+- A milestone description has no size label and no stage. Its progress is `items_open` and
+  `items_closed`. State its risk in the description if it has any.
 - Closing a milestone closes nothing inside it. Close the issues first, on evidence.
 - Reopening an issue after its milestone closed leaves the issue outside any closed window. Reopen
   the milestone too, or say in the issue why it stays open.
+- A milestone that grew a second concern is two milestones. Split it rather than widening it.
 
-## Epics
+## Ordering issues inside a milestone
 
-Gitea has no sub-issue object. An epic is an issue with the `epic` label whose body is a task list
-of its children, with ordering held by issue dependencies.
+Issues carry the breakdown. A large issue may hold a task list of its own, or be split into
+several issues ordered by dependencies. Gitea has no sub-issue object.
 
 ```
 - [ ] #14 Story: one line
@@ -116,34 +126,41 @@ of its children, with ordering held by issue dependencies.
 - `POST .../issues/A/dependencies` makes **A depend on** the issue in the body. `A/blocks` lists
   what A blocks. Upstream `routers/api/v1/repo/issue_dependency.go:24-402`, `api.go:1710-1716`.
 - The body is `IssueMeta`, which names an issue by its repo-local number. Check one call by
-  reading back before repeating it across an epic.
+  reading back before repeating it across a milestone.
 - A dependency that forms a cycle is rejected with an error, and so is a cross-repo dependency
   unless the body names the other repo.
 - Also set the `blocked` label on the dependent issue. The UI shows dependencies, the triage
   queues read labels.
-- Pin the epic so it sits at the top of the tracker:
-  `tea api -X POST 'repos/<owner>/<repo>/issues/14/pin'` (admin only, `api.go:1718-1723`).
+
+### Converting an old `epic` ticket
+
+1. Create the milestone with the ticket's title and body as the description.
+2. Move every child linked from the ticket body into the milestone.
+3. Close the ticket with a comment linking the milestone, and remove the `epic` label.
 
 ## Projects
 
-A project is a column board. It can be owned by a repo or by an org. An org-level project is the
-one that can hold issues from several repos, so that is where a project that groups milestones
-goes. `repo_id: 0` in the JSON marks an org-level project.
+A project is a group of tickets, on a column board. It can be owned by a repo or by an org. An
+org-level project is the one that can hold issues from several repos, so that is where a project
+that spans repos goes. `repo_id: 0` in the JSON marks an org-level project.
+
+Use a project for **multi-epic work**: a product push, a migration, a quarter. Its members are
+chosen by milestone, by label, or by both. One milestone on its own is not a project.
 
 ```
 [mac] tea api --login gitea.stump.rocks 'orgs/<org>/projects?limit=50'
 [mac] tea api --login gitea.stump.rocks 'repos/<owner>/<repo>/projects?limit=50'
 [mac] tea api --login gitea.stump.rocks -X POST 'orgs/<org>/projects' \
-        -d '{"title":"msgbrowse","description":"Groups milestones: Slate redesign, Onboarding"}'
+        -d '{"title":"Slate redesign","description":"Milestones: Slate redesign (msgbrowse), Slate redesign (web); label: redesign"}'
 [mac] tea api --login gitea.stump.rocks 'orgs/<org>/projects/<id>/columns'
 [mac] tea api --login gitea.stump.rocks -X POST 'orgs/<org>/projects/<id>/columns' \
         -d '{"title":"In progress"}'
 ```
 
-A project cannot contain a milestone, and a milestone cannot link to a project. So the grouping
-is recorded twice: the project description lists the milestones by name and epic link, and every
-epic and child issue is added as an item. Keep the description current when a milestone is added
-or closed.
+A project cannot contain a milestone, and a milestone cannot link to a project. So the membership
+rule is recorded twice: the project description names the milestones and labels that define it,
+and every matching ticket is added as an item. Keep the description current when a milestone is
+added or closed, and re-run the label query when new tickets pick up the label.
 
 ### Adding an issue: the id trap
 
@@ -180,8 +197,8 @@ and then adds the wrong issue, or a 404, once they diverge. Resolve the id every
 [mac] tea issues list --login gitea.stump.rocks --repo <owner/repo> --state open \
         --fields index,title,labels,milestone -o json --limit 200
 [mac] tea issues list --login gitea.stump.rocks --repo <owner/repo> -L size/XL --state open
-[mac] tea issues list --login gitea.stump.rocks --repo <owner/repo> -K all -m 'Epic title'
+[mac] tea issues list --login gitea.stump.rocks --repo <owner/repo> -K all -m 'Epic A'
 ```
 
 `-K pulls` applies the same filters to pull requests, which is how a milestone is checked for
-open PRs before it is closed.
+open PRs before it is closed. The second query is how a label-defined project finds its members.
