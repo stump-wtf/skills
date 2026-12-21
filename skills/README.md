@@ -24,7 +24,8 @@ Placing a new skill:
   registries key on the name, so a leftover copy collides with the real one (a 22-line
   `stumpcloud-deploy` stub did exactly that on every LiteLLM Skill Hub sync,
   stumpcloud/ansible#1244). `pr-review` arrived from the private personal plugin this way on
-  2026-12-18.
+  2026-12-18. `comment-style`, `agent-handoffs` and `outline-edits` followed on 2026-12-21,
+  so the kagent agents could load them from the public skills image.
 
 The authoring contract (caps, harness-agnosticism, verification, scripts) is in the repo-root
 `CONTRIBUTING.md`; the model behind it is the `agent-skill-authoring` skill.
