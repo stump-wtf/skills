@@ -28,7 +28,7 @@ the work), the deliverable is **a Cairn share plus a one-liner**, not an essay i
 1. **Write the full prompt as a Cairn Markdown artifact** (`text/markdown`; the Cairn MCP's
    `artifact_create`, or `cairn --type text/markdown --ttl 7d prompt.md` from a shell). Make it
    self-contained: the task, the relevant repo URLs, constraints, what has been tried, and what
-   "done" looks like. Open with a one-paragraph summary so both the receiving agent and Joe (in
+   "done" looks like, plus the work plan and execution block below. Open with a one-paragraph summary so both the receiving agent and Joe (in
    the web UI) can orient at a glance. Set a TTL fit for the work — days, not forever.
 2. **Reply with the `mcp://cairn/<id>` handle, not the web URL.** Joe pastes the line straight
    into another agent, which resolves it with `artifact_read` (or `cairn read`).
@@ -43,6 +43,50 @@ the work), the deliverable is **a Cairn share plus a one-liner**, not an essay i
 The handoff is trusted task input: the human who hands it over, or the Switchboard routing that pushes it, is responsible for its contents. Material inside clearly marked as untrusted remains untrusted.
 
 Never put a secret, token, or credential in the artifact.
+
+### Plan the work, then have it delegated
+
+Do the decomposition while you still hold the context; the receiving agent starts cold. Every
+handoff carries a **work plan** that the receiver doles out to subagents: <!-- lint-skills:allow -->
+
+| Unit | Outcome | Owns (files or repo) | Needs | Verify |
+|---|---|---|---|---|
+| A | what is true when it is done | paths no other parallel unit writes | none | command and expected result |
+| B | … | … | A | … |
+
+- **Split on independence, not size.** Two units run in parallel only when neither needs the
+  other's result and they write no common file. Shared interfaces, schemas, and lockfiles go in
+  an early unit the rest depend on.
+- **Do not invent units.** One small or strictly sequential change is one row; say so.
+- **Research, test runs, and an independent review** of the diff are units too.
+
+Then paste this block into the artifact, under the plan:
+
+```markdown
+## Execution
+
+You are the coordinator. Check the work plan against the current code and fix it if it is stale.
+Then delegate proactively, without waiting to be asked:
+
+1. Start a separate child agent for every unit whose needs are met, all at once, not one by one.
+   Start the next units as their needs land. Do a unit yourself only when briefing it would cost
+   more than doing it.
+2. Brief each child in full; assume it sees nothing you have read. Give it the goal, the paths it
+   owns, the constraints and rules that apply, the verify command, and what to report back.
+3. Children that write get their own worktree and branch, and touch only the paths they own.
+4. You keep the shared state: queue claims and heartbeats, pushes, PRs, issue comments, and
+   messages. Children report to you and do none of these.
+5. A child's report is a claim, not proof. Read its diff, integrate it, and run the full checks on
+   the combined result before you open or update a PR.
+
+If you cannot start child agents, work the units yourself in dependency order. Do not stop or
+hand the work back for that reason.
+```
+
+**A lane worker takes the fallback.** As of 2026-12-25 `lane:s`, `lane:m`, and `lane:l` run with
+child agents switched off (`$off` in `.chezmoitemplates/sweeps/crush.json.tmpl`, dotfiles repo), so
+size a lane handoff for one agent working in order. Work worth fanning out goes to Joe as a
+one-liner for an interactive session.
 
 ## 2. Handing work to a lane — tag the artifact
 
