@@ -6,7 +6,7 @@ repository, three families:
 
 | Family | For | Example subjects |
 |---|---|---|
-| `coding` | agents building the apps | Go service layout, the composed CI pipeline, test house style, HTMX UIs, releases |
+| `coding` | agents building the apps | house style for Go (`go-patterns`) and Rust (`rust-patterns`), with HTTP, SSE, CLI, storage, and tests |
 | `operating` | scheduled sweep agents and humans running the fleet | triage, converge freshness, container wedges, secrets, storage, backups |
 | `review` | agents reviewing PRs, closing issues, auditing repos | verify the property not a proxy, bring a wedged PR current and land it, close with evidence |
 
