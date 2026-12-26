@@ -74,7 +74,8 @@ Makefile             check, lint, test, build
 10. **`panic` only for what cannot happen**: no random source, or a schema that is wrong at startup. A request, a
     file, or a peer never causes one. The six apps have 16 between them.
 
-Not needed since Go 1.22: `item := item` in a loop.
+Format with `gofmt`, imports in three groups: standard library, external, this module. JSON fields are
+`snake_case`. Log messages start in lowercase, as 917 of 935 do. Not needed since Go 1.22: `item := item` in a loop.
 
 ## Which test for what
 

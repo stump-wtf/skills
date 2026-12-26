@@ -12,6 +12,7 @@ apps use one (2026-12-25).
 - **The message must be enough to fix it without a debugger**: input, got, want.
 - `t.Fatalf` when the rest makes no sense without it, `t.Errorf` when it does.
 - Helpers call `t.Helper()`, take `t` first, fail by themselves, and clean up with `t.Cleanup`.
+- `t.TempDir()` for files and `t.Setenv()` for variables. A test that calls `t.Setenv` cannot use `t.Parallel`.
 
 ```go
 	for _, tc := range cases {
